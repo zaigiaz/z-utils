@@ -71,6 +71,8 @@ typedef list(u32)    list_u32;
 typedef list(i32)    list_i32;
 typedef list(f32)    list_f32;
 typedef list(u64)    list_u64;
+
+// NOTE :: maybe replace with something else? actual specialized type?
 typedef list(string) list_string;
 
 // ------------------------------
@@ -85,10 +87,6 @@ inline b8   flag_all(flag_t b, u32 mask)     { return (b & mask) == 0; }
 inline void flag_set(flag_t b, u32 mask)     { b |= mask;  }
 inline void flag_clear(flag_t b, u32 mask)   { b &= ~mask; }
 inline void flag_toggle(flag_t b, u32 mask)  { b ^= mask;  }
-
-// PLAN :: maybe factor out
-//b8   bset_get_index(flag_t b, u8 idx) { return (b >> idx) & 1u; }
-//void bset_set_index(flag_t b, u8 idx) { (b >> idx) | 1u; }
 
 // -------------------------
 // Memory List (ARENA IMPL) 
