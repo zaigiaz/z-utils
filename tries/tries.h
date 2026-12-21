@@ -1,6 +1,9 @@
 #ifndef TRIES_H
 #define TRIES_H
 
+// TODO :: either use RAW -> Typed abstraction
+//         or just use one rawptr and cast with macro (this is more difficult with mulitple structs and pointers)
+
 #define Define_Trie(Name, T) \
   typedef struct _##Name##_Tnode { struct _##Name##_Tnode* children[4]; string key; (T) data }; \
   typedef struct { _##Name##_Tnode *root; sz curr_nodes; sz max_nodes; } _##Name##_Trie; \

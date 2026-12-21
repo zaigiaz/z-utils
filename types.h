@@ -92,6 +92,8 @@ inline void flag_toggle(flag_t b, u32 mask)  { b ^= mask;  }
 // Memory List (ARENA IMPL) 
 // -------------------------
 
+// TODO :: rewrite scratch and temp logic for allowing (easy) single-block scratch allocation
+
 #define DEFAULT_MBLOCK_SIZE (4*1024*1024)
 typedef struct mblock mblock;
 struct mblock {
@@ -186,9 +188,38 @@ void mlist_free_all(mlist *m) {
   m->block_amt = 0;
 }
 
-#define mlist_new(mlist, type) (type*)mlist_alloc((mlist), sizeof(type))
 // TODO :: make new (list-init) macro
-#define mlist_make(mlist, type, len) (type){mlist_alloc((mlist), sizeof(((type){}).data[0]) * (len)), (len)}
+#define mlist_new(mlist, type) (type*)mlist_alloc((mlist), sizeof(type))
+#define mlist_make(mlist, type, len) (type){mlist_alloc((mlist), sizeof(((type){}).data[0]) * (len)), (len)} 
+
+// ------------------------------
+// String Functions
+// ------------------------------
+
+// TODO :: static functions for splitting a string each time its called (suffix, prefix, in-between)
+
+string
+string_concat(string one, string two, mlist* mem)
+{
+    sz new_len = one.len + two.len;
+    string concat = (string){ .data=mlist_alloc(mem, new_len), .len=new_len };
+    u16 two_iter = 0;
+  
+    for Range(0, one.len, iter)       { concat.data[iter] = one.data[iter]; }
+    for Range(one.len, new_len, iter) { concat.data[iter] = two.data[two_iter]; ++two_iter; }
+    return concat;
+}
+
+static string split_string(string s, char delim) {
+  return string("implement plz");
+}
+
+u32 parse_number(string s) {
+  u32 number = 0;
+  for Range(0, s.len, i) {
+      number = number*10 + (s.data[i] - '0');
+  }
+  return number;
+}
 
 #endif
-
