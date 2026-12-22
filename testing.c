@@ -4,16 +4,15 @@
 int main(void) {
 
   mlist gui_mem = {0};
-  u32_arr id_list = mlist_make(&gui_mem, u32_arr, 100);
+  u32_arr id_list = mlist_make(&gui_mem, u32_arr, 1024);
     
-  /* for Range(0, 100, i) { id_list.data[i] = i*2;  } */
+  for Range(0, 100, i) { id_list.data[i] = i*2;  }
 
   str one_s = str("this is my");
   str two_s = str(" statement!");
   str new_s = str_concat(one_s, two_s, &gui_mem);
 
   str test_again = str("2048");
-  
   i32 num = parse_number(test_again);
 
   printf("%d: ", num);

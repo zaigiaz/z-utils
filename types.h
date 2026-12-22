@@ -9,7 +9,8 @@
 #include <sys/mman.h>
 
 // some snippets from my own writing and inspired by other places on the web (and online frenz)
-// and some of my own extensions for making C more "modern" with fixed-width types, bump-allocators, string library, etc.
+// In no particular order: [nullprogram, rfluery, gingerbill, c->second]
+// my own extensions for making C more "modern" with fixed-width types, bump-allocators, string library, etc.
 
 // simple helpful macros
 #define countof(a)   (ptrdiff_t)(sizeof(a) / sizeof(*(a)))
@@ -19,15 +20,13 @@
 #define min(x, y) ((x) > (y) ? (y) : (x))
 
 // for print debugging, formatted for emacs compile-mode --------------------
-#define error_warn(err_str) do {					\
-    fprintf(stderr, "%s:%d: warn: %s", __FILE__, __LINE__, (err_str));	\
-  }  while (0)
-
-#define ensure(cond, message) if (!(cond)) { fprintf(stderr, "%s:%d: cond: [%s] message: %s", __FILE__, __LINE__, #cond, (message)); exit(1); }
+#define ensure_warn(cond, message) if (!(cond)) { fprintf(stderr, "%s:%d: cond: [%s] message: %s", __FILE__, __LINE__, #cond, (message)); }
+#define ensure_exit(cond, message) if (!(cond)) { fprintf(stderr, "%s:%d: cond: [%s] message: %s", __FILE__, __LINE__, #cond, (message)); exit(1); }
 
 // Simple Iteration Macros for going over containers
-#define Range(lo, hi, iter) (sz (iter)=lo; (iter)<hi; (iter)++)
+#define Range(lo, hi, iter)        (sz (iter)=lo; (iter)<hi; (iter)++)
 #define ReverseRange(lo, hi, iter) (sz (iter)=hi; (iter)>lo; (iter)--)
+#define EachNode(T, iter, first)   (T iter = first; iter != NULL; iter = iter->next)
 
 // no stdbool here (in case we arent using c23)
 #define true 1
@@ -121,12 +120,12 @@ mlist_alloc(mlist * m, sz size)
     m->block_amt = 0;
   }
 
-  ensure(size <= m->block_size, "object size is larger than block size (mlist)");
-  ensure(m->block_amt < m->max_blocks, "allocated larger than max allowed blocks on the mlist");
+  ensure_exit(size <= m->block_size, "object size is larger than block size (mlist)");
+  ensure_exit(m->block_amt < m->max_blocks, "allocated larger than max allowed blocks on the mlist");
 
   if(m->top == NULL || align_up(m->top->bump, 8) + size >= m->block_size) {
     mblock* next_block = virtual_alloc(m->block_size);
-    ensure(next_block != NULL, "allocation failure for mlist alloc");
+    ensure_exit(next_block != NULL, "allocation failure for mlist alloc");
     next_block->prev = m->top;
     next_block->bump = sizeof(mblock);
     m->top = next_block;
@@ -155,7 +154,7 @@ mlist_temp mlist_temp_begin(mlist *m) {
 }
 
 void mlist_temp_end(mlist *m, mlist_temp temp) {
-  ensure(m->top != NULL, "mlist is empty");
+  ensure_exit(m->top != NULL, "mlist is empty");
   
   while (m->top != temp.block && m->top->prev != NULL) {
     mblock *prev_block = m->top->prev;
@@ -171,7 +170,7 @@ void mlist_free_all(mlist *m) {
 
   mblock *last = m->top;
   i32 result = munmap(last, m->block_size);
-  ensure(result == 0, "munmap failed");
+  ensure_exit(result == 0, "munmap failed");
 
   m->top = NULL;
   m->block_amt = 0;
@@ -187,21 +186,18 @@ void mlist_free_all(mlist *m) {
 // TODO :: static functions for splitting a string each time its called (suffix, prefix, in-between)
 // length based-strings and string-list
 #define str(s) (str){(u8 *)s, lengthof(s)}
-typedef struct {
-  u8  *data;
-  sz  len;
-} str;
+typedef arr(u8) str;
 
 typedef struct strlist_node strlist_node;
 struct strlist_node {
   strlist_node *next;
-  str  item;
+  str           item;
 };
 
 typedef struct strlist strlist;
 struct strlist {
-  strlist_node *head;
-  strlist_node *tail;
+  strlist_node  *head;
+  strlist_node  *tail;
 };
 
 // TODO :: correct logic here and string insertion logic into list
@@ -215,7 +211,7 @@ void strlist_append(strlist *s, str new, mlist *m) {
   s->tail->next = new_node;
 }
 
-b8 is_num(u8 c)   { return (c >= '0' && c <= '9');  }
+b8 is_num(u8 c)   { return (c >= '0' && c <= '9'); }
 b8 is_alpha(u8 c) { return (c >= 'a' && c <= 'z'); }
 
 b8 str_is_num(str s) {
@@ -254,8 +250,11 @@ str_concat(str one, str two, mlist* mem)
 }
 
 
-static str split_string(str s, char delim) {
-  return str("implement plz");
+strlist
+split_string(str s, char delim)
+{
+  strlist impl_plz = {};
+  return  impl_plz;
 }
 
 
