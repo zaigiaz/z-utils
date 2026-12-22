@@ -16,10 +16,13 @@ int main(void) {
   i32 num = parse_number(test_again);
 
   printf("%d: ", num);
+
   if(str_is_num(test_again))
     printf("string is a number!!!!\n");
+  else
+    printf("string is not a number!!!\n");
 
-  printf("%s\n", new_s.data);
+  printf("%*s\n", new_s.len, new_s.data);
 
   mlist_free_all(&gui_mem);
 }

@@ -8,8 +8,7 @@
 #include <string.h>
 #include <sys/mman.h>
 
-// some snippets from my own writing and inspired by other places on the web (and online frenz)
-// In no particular order: [nullprogram, rfluery, gingerbill, c->second]
+// some snippets from my own writing and inspired by other places on the web (and online friends)
 // my own extensions for making C more "modern" with fixed-width types, bump-allocators, string library, etc.
 
 // simple helpful macros
@@ -53,6 +52,19 @@ typedef void *rawptr;
 typedef size_t sz;
 /* typedef ssize_t usz; */
 
+// ------------------------------
+// for handling flags, for api, etc
+// ------------------------------
+
+typedef u32 flag_t;
+
+inline void flag_clear_all(flag_t b)         { b = 0; }
+inline void flag_set(flag_t b, u32 mask)     { b |= mask;  }
+inline void flag_clear(flag_t b, u32 mask)   { b &= ~mask; }
+inline void flag_toggle(flag_t b, u32 mask)  { b ^= mask;  }
+inline b8   flag_all(flag_t b, u32 mask)     { return (b & mask) == 0; }
+inline b8   flag_any(flag_t b, u32 mask)     { return (b & mask) != 0; }
+
 // array type ------------------------------
 #define arr(T) struct { T *data; sz len; }
 
@@ -63,24 +75,16 @@ typedef arr(i32)    i32_arr;
 typedef arr(f32)    f32_arr;
 typedef arr(u64)    u64_arr;
 
-// ------------------------------
-// for handling flags, for api, etc
-// ------------------------------
-
-typedef u32 flag_t;
-
-inline void flag_clear_all(flag_t b)         { b = 0; }
-inline b8   flag_any(flag_t b, u32 mask)     { return (b & mask) != 0; }
-inline b8   flag_all(flag_t b, u32 mask)     { return (b & mask) == 0; }
-inline void flag_set(flag_t b, u32 mask)     { b |= mask;  }
-inline void flag_clear(flag_t b, u32 mask)   { b &= ~mask; }
-inline void flag_toggle(flag_t b, u32 mask)  { b ^= mask;  }
+// slice type ------------------------------
+#define slice(T, ptr, lo, hi) struct {(T) *data = (ptr) + (lo); (hi); }
 
 // -------------------------
 // Memory List (ARENA IMPL) 
 // -------------------------
 
-// TODO :: rewrite scratch and temp logic for allowing (easy) single-block scratch allocation
+// PLAN :: rewrite temp logic for allowing (easy) single-block scratch allocation
+// PLAN :: This way we can have reusable scratch block for string-building, etc.
+// PLAN :: head and tail pointers for easy insertion, resetting of blocks, marks, etc | this stack design is limiting to one playstyle
 
 #define DEFAULT_MBLOCK_SIZE (2*1024*1024)
 typedef struct mblock mblock;
