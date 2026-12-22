@@ -7,7 +7,6 @@
 #include <stddef.h>
 #include <string.h>
 #include <sys/mman.h>
-#include <errno.h>
 
 // some snippets from my own writing and inspired by other places on the web (and online frenz)
 // and some of my own extensions for making C more "modern" with fixed-width types, bump-allocators, string library, etc.
@@ -46,34 +45,24 @@ typedef int64_t       i64;
 typedef float         f32;
 typedef double        f64;
 
-typedef unsigned char utf8;
-// typedef ptrdiff_t size;
-typedef void *rawptr;
-typedef size_t sz;
-typedef ssize_t usz;
-
 typedef uint8_t       b8;
 typedef uint32_t      b32;
 
-// length based-strings
-#define string(s) (string){(u8 *)s, lengthof(s)}
-typedef struct {
-  u8  *data;
-  sz  len;
-} string;
+// remember ptrdiff_t plz
+typedef unsigned char utf8;
+typedef void *rawptr;
+typedef size_t sz;
+/* typedef ssize_t usz; */
 
-// array type
-#define list(T) struct { T *data; sz len; }
+// array type ------------------------------
+#define arr(T) struct { T *data; sz len; }
 
-typedef list(u8)     list_u8;
-typedef list(u16)    list_u16;
-typedef list(u32)    list_u32;
-typedef list(i32)    list_i32;
-typedef list(f32)    list_f32;
-typedef list(u64)    list_u64;
-
-// NOTE :: maybe replace with something else? actual specialized type?
-typedef list(string) list_string;
+typedef arr(u8)     u8_arr;
+typedef arr(u16)    u16_arr;
+typedef arr(u32)    u32_arr;
+typedef arr(i32)    i32_arr;
+typedef arr(f32)    f32_arr;
+typedef arr(u64)    u64_arr;
 
 // ------------------------------
 // for handling flags, for api, etc
@@ -94,7 +83,7 @@ inline void flag_toggle(flag_t b, u32 mask)  { b ^= mask;  }
 
 // TODO :: rewrite scratch and temp logic for allowing (easy) single-block scratch allocation
 
-#define DEFAULT_MBLOCK_SIZE (4*1024*1024)
+#define DEFAULT_MBLOCK_SIZE (2*1024*1024)
 typedef struct mblock mblock;
 struct mblock {
   u64      bump;
@@ -195,14 +184,68 @@ void mlist_free_all(mlist *m) {
 // ------------------------------
 // String Functions
 // ------------------------------
-
 // TODO :: static functions for splitting a string each time its called (suffix, prefix, in-between)
+// length based-strings and string-list
+#define str(s) (str){(u8 *)s, lengthof(s)}
+typedef struct {
+  u8  *data;
+  sz  len;
+} str;
 
-string
-string_concat(string one, string two, mlist* mem)
+typedef struct strlist_node strlist_node;
+struct strlist_node {
+  strlist_node *next;
+  str  item;
+};
+
+typedef struct strlist strlist;
+struct strlist {
+  strlist_node *head;
+  strlist_node *tail;
+};
+
+// TODO :: correct logic here and string insertion logic into list
+void strlist_append(strlist *s, str new, mlist *m) {
+  strlist_node* new_node = mlist_alloc(m, sizeof(strlist_node));
+  if((s->head == NULL) && (s->tail == NULL)) {
+    s->head = new_node; 
+    s->tail = new_node; 
+  }
+
+  s->tail->next = new_node;
+}
+
+b8 is_num(u8 c)   { return (c >= '0' && c <= '9');  }
+b8 is_alpha(u8 c) { return (c >= 'a' && c <= 'z'); }
+
+b8 str_is_num(str s) {
+  sz start = 0;
+  if(s.data[0] == '-')
+    start = 1;
+
+  for Range(start, s.len, iter) {
+      if(!is_num(s.data[iter]))
+	return false;
+  }
+  return true;
+}
+
+i32 parse_number(str s) {
+  i32 number = 0;
+  i8  sign   = 1;
+
+  if(s.data[0] == '-')
+    sign = -1;
+
+  for Range(1, s.len, i) {  number = number*10 + (s.data[i] - '0');  }
+  return number * sign;
+}
+
+str
+str_concat(str one, str two, mlist* mem)
 {
     sz new_len = one.len + two.len;
-    string concat = (string){ .data=mlist_alloc(mem, new_len), .len=new_len };
+    str concat = (str){ .data=mlist_alloc(mem, new_len), .len=new_len };
     u16 two_iter = 0;
   
     for Range(0, one.len, iter)       { concat.data[iter] = one.data[iter]; }
@@ -210,16 +253,10 @@ string_concat(string one, string two, mlist* mem)
     return concat;
 }
 
-static string split_string(string s, char delim) {
-  return string("implement plz");
+
+static str split_string(str s, char delim) {
+  return str("implement plz");
 }
 
-u32 parse_number(string s) {
-  u32 number = 0;
-  for Range(0, s.len, i) {
-      number = number*10 + (s.data[i] - '0');
-  }
-  return number;
-}
 
 #endif
