@@ -25,7 +25,7 @@
 // Simple Iteration Macros for going over containers
 #define Range(lo, hi, iter)        (sz (iter)=lo; (iter)<hi; (iter)++)
 #define ReverseRange(lo, hi, iter) (sz (iter)=hi; (iter)>lo; (iter)--)
-#define EachNode(T, iter, first)   (T iter = first; iter != NULL; iter = iter->next)
+#define EachNode(T, first)         (T iter = first; iter != NULL; iter = iter->next)
 
 // no stdbool here (in case we arent using c23)
 #define true 1
@@ -58,12 +58,12 @@ typedef size_t sz;
 
 typedef u32 flag_t;
 
-inline void flag_clear_all(flag_t b)         { b = 0; }
-inline void flag_set(flag_t b, u32 mask)     { b |= mask;  }
-inline void flag_clear(flag_t b, u32 mask)   { b &= ~mask; }
-inline void flag_toggle(flag_t b, u32 mask)  { b ^= mask;  }
-inline b8   flag_all(flag_t b, u32 mask)     { return (b & mask) == 0; }
-inline b8   flag_any(flag_t b, u32 mask)     { return (b & mask) != 0; }
+void flag_clear_all(flag_t* b)         { *b = 0; }
+void flag_set(flag_t* b, u32 mask)     { *b |= mask;  }
+void flag_clear(flag_t* b, u32 mask)   { *b &= ~mask; }
+void flag_toggle(flag_t* b, u32 mask)  { *b ^= mask;  }
+b8   flag_all(flag_t b, u32 mask)     { return (b & mask) == 0; }
+b8   flag_any(flag_t b, u32 mask)     { return (b & mask) != 0; }
 
 // array type ------------------------------
 #define arr(T) struct { T *data; sz len; }
@@ -205,14 +205,19 @@ struct strlist {
 };
 
 // TODO :: correct logic here and string insertion logic into list
-void strlist_append(strlist *s, str new, mlist *m) {
+void
+strlist_append(strlist *s, str new, mlist *m)
+{
   strlist_node* new_node = mlist_alloc(m, sizeof(strlist_node));
-  if((s->head == NULL) && (s->tail == NULL)) {
-    s->head = new_node; 
-    s->tail = new_node; 
-  }
+  new_node->item = new;
+  new_node->next = NULL;
 
-  s->tail->next = new_node;
+  if(s->tail)
+    s->tail->next = new_node;
+  else
+    s->head = new_node;
+
+  s->tail = new_node;
 }
 
 b8 is_num(u8 c)   { return (c >= '0' && c <= '9'); }
@@ -232,12 +237,15 @@ b8 str_is_num(str s) {
 
 i32 parse_number(str s) {
   i32 number = 0;
+  sz  start  = 0;
   i8  sign   = 1;
 
-  if(s.data[0] == '-')
+  if(s.data[0] == '-') {
     sign = -1;
-
-  for Range(1, s.len, i) {  number = number*10 + (s.data[i] - '0');  }
+    start = 1;
+  }
+    
+  for Range(start, s.len, i) {  number = number*10 + (s.data[i] - '0');  }
   return number * sign;
 }
 
@@ -246,10 +254,10 @@ str_concat(str one, str two, mlist* mem)
 {
     sz new_len = one.len + two.len;
     str concat = (str){ .data=mlist_alloc(mem, new_len), .len=new_len };
-    u16 two_iter = 0;
-  
-    for Range(0, one.len, iter)       { concat.data[iter] = one.data[iter]; }
-    for Range(one.len, new_len, iter) { concat.data[iter] = two.data[two_iter]; ++two_iter; }
+
+    memcpy(concat.data, one.data, one.len);
+    memcpy(concat.data + one.len, two.data, two.len);
+
     return concat;
 }
 
