@@ -14,7 +14,6 @@
 // simple helpful macros
 #define countof(a)   (ptrdiff_t)(sizeof(a) / sizeof(*(a)))
 #define lengthof(s)  (countof(s) - 1)
-
 #define max(x, y) ((x) > (y) ? (x) : (y))
 #define min(x, y) ((x) > (y) ? (y) : (x))
 
@@ -76,7 +75,7 @@ typedef arr(f32)    f32_arr;
 typedef arr(u64)    u64_arr;
 
 // slice type ------------------------------
-#define slice(T, ptr, lo, hi) struct {(T) *data = (ptr) + (lo); (hi); }
+#define slice(T, ptr, lo, hi) struct {T *data = (ptr) + (lo); (hi); }
 
 // -------------------------
 // Memory List (ARENA IMPL) 
@@ -180,7 +179,6 @@ void mlist_free_all(mlist *m) {
   m->block_amt = 0;
 }
 
-// TODO :: make new (list-init) macro
 #define mlist_new(mlist, type) (type*)mlist_alloc((mlist), sizeof(type))
 #define mlist_make(mlist, type, len) (type){mlist_alloc((mlist), sizeof(((type){}).data[0]) * (len)), (len)} 
 
@@ -190,7 +188,9 @@ void mlist_free_all(mlist *m) {
 // TODO :: static functions for splitting a string each time its called (suffix, prefix, in-between)
 // length based-strings and string-list
 #define str(s) (str){(u8 *)s, lengthof(s)}
+#define str_slice(s, lo, hi) (str){(u8 *)s+lo, hi}
 typedef arr(u8) str;
+
 
 typedef struct strlist_node strlist_node;
 struct strlist_node {
@@ -204,6 +204,7 @@ struct strlist {
   strlist_node  *tail;
 };
 
+
 // TODO :: correct logic here and string insertion logic into list
 void
 strlist_append(strlist *s, str new, mlist *m)
@@ -214,8 +215,8 @@ strlist_append(strlist *s, str new, mlist *m)
 
   if(s->tail)
     s->tail->next = new_node;
-  else
-    s->head = new_node;
+  else 
+    s->head = new_node;    
 
   s->tail = new_node;
 }
@@ -261,12 +262,30 @@ str_concat(str one, str two, mlist* mem)
     return concat;
 }
 
+str
+str_copy(str s, mlist *m)
+{
+  str copied = mlist_make(m, str, s.len);
+  memcpy(copied.data, s.data, s.len);
+  return copied;
+}
 
 strlist
-split_string(str s, char delim)
+split_string(str s, char delim, mlist *m)
 {
-  strlist impl_plz = {};
-  return  impl_plz;
+  strlist split_list = {};
+  sz last_delim      = 0;
+  for Range(0, s.len, iter) {
+      if(s.data[iter] == delim) {
+	// TODO :: extraneous copy here, [think about slice-type further]
+	// TODO :: causing mem-leak
+	str sliced = str_slice(s.data, last_delim, iter);
+	str app = str_copy(sliced, m);
+	strlist_append(&split_list, app, m);
+	last_delim = iter+1;
+      }
+  }
+  return split_list;
 }
 
 

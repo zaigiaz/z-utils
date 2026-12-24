@@ -6,13 +6,16 @@ typedef enum {
   SEEK_DIR  = (1u << 1),
 } Read_Flags;
 
+// TODO :: figure out why tcc is crashing in strlist_append functions
 
 int main(void) {
 
   mlist program_mem = {0};
-  u32_arr id_list = mlist_make(&program_mem, u32_arr, 1024);
+  u32_arr id_list = mlist_make(&program_mem, u32_arr, 4096);
     
-  for Range(0, 100, i) { id_list.data[i] = i*2;  }
+  for Range(0, 100, i) {
+      id_list.data[i] = i*i;
+  }
 
   flag_t myflags = 0;
   flag_set(&myflags, SEEK_FILE);
@@ -38,13 +41,18 @@ int main(void) {
 
   printf("concat_string: %*s\n", new.len, new.data);
 
-  strlist my_list;
-  strlist_append(&my_list, str("yoyoyo"), &program_mem);
-  strlist_append(&my_list, str("worlds best freind!"), &program_mem);
-
+  // remember to Zero-Initialize stuff plz
+  strlist my_list = {};
+  str testing = str("yooyo, again!! ");
+  strlist_append(&my_list, testing, &program_mem);
+  strlist_append(&my_list, str("worlds best, freind!"), &program_mem);
+  
   for EachNode(strlist_node*, my_list.head) {
-    printf("[%s] ", iter->item.data);      
+    printf("[%s] ", iter->item.data);
   }
+
+  str long_form = str("this, is, another, long form idea, buddy");
+  strlist appending = split_string(long_form, ' ', &program_mem);
 
   mlist_free_all(&program_mem);
 }
