@@ -188,9 +188,8 @@ void mlist_free_all(mlist *m) {
 // TODO :: static functions for splitting a string each time its called (suffix, prefix, in-between)
 // length based-strings and string-list
 #define str(s) (str){(u8 *)s, lengthof(s)}
-#define str_slice(s, lo, hi) (str){(u8 *)s+lo, hi}
+#define str_slice(s, lo, hi) (str){.data=(u8 *)s.data+(lo), .len=(hi)-(lo)}
 typedef arr(u8) str;
-
 
 typedef struct strlist_node strlist_node;
 struct strlist_node {
@@ -198,28 +197,10 @@ struct strlist_node {
   str           item;
 };
 
-typedef struct strlist strlist;
-struct strlist {
+typedef struct {
   strlist_node  *head;
   strlist_node  *tail;
-};
-
-
-// TODO :: correct logic here and string insertion logic into list
-void
-strlist_append(strlist *s, str new, mlist *m)
-{
-  strlist_node* new_node = mlist_alloc(m, sizeof(strlist_node));
-  new_node->item = new;
-  new_node->next = NULL;
-
-  if(s->tail)
-    s->tail->next = new_node;
-  else 
-    s->head = new_node;    
-
-  s->tail = new_node;
-}
+} strlist;
 
 b8 is_num(u8 c)   { return (c >= '0' && c <= '9'); }
 b8 is_alpha(u8 c) { return (c >= 'a' && c <= 'z'); }
@@ -270,18 +251,40 @@ str_copy(str s, mlist *m)
   return copied;
 }
 
+// TODO :: correct logic here and string insertion logic into list
+void
+strlist_append(strlist *s, str new_item, mlist *m)
+{
+  strlist_node* new_node = mlist_alloc(m, sizeof(strlist_node));
+  new_node->item = new_item;
+  new_node->next = NULL;
+
+  if(s->tail)
+    s->tail->next = new_node;
+  else 
+    s->head = new_node;    
+
+  s->tail = new_node;
+}
+
 strlist
 split_string(str s, char delim, mlist *m)
 {
   strlist split_list = {};
+  str sliced         = {};     
   sz last_delim      = 0;
+
+  //  PLAN :: I would love some way to remove branching logic in for-loop
   for Range(0, s.len, iter) {
-      if(s.data[iter] == delim) {
-	// TODO :: extraneous copy here, [think about slice-type further]
-	// TODO :: causing mem-leak
-	str sliced = str_slice(s.data, last_delim, iter);
-	str app = str_copy(sliced, m);
-	strlist_append(&split_list, app, m);
+      if(s.data[iter] == (u8)delim || iter == s.len-1) {
+	
+	if(iter != s.len-1)
+	  sliced = str_slice(s, last_delim, iter);
+	else
+	  sliced = str_slice(s, last_delim, iter+1);
+
+	str new_item = str_copy(sliced, m);
+	strlist_append(&split_list, new_item, m);
 	last_delim = iter+1;
       }
   }

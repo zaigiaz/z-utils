@@ -39,7 +39,7 @@ int main(void) {
   else
     printf("string is not a number!!!\n");
 
-  printf("concat_string: %*s\n", new.len, new.data);
+  printf("concat_string: %.*s\n", new.len, new.data);
 
   // remember to Zero-Initialize stuff plz
   strlist my_list = {};
@@ -48,11 +48,16 @@ int main(void) {
   strlist_append(&my_list, str("worlds best, freind!"), &program_mem);
   
   for EachNode(strlist_node*, my_list.head) {
-    printf("[%s] ", iter->item.data);
+      printf("[%.*s] ", iter->item.len, iter->item.data);
   }
 
-  str long_form = str("this, is, another, long form idea, buddy");
-  strlist appending = split_string(long_form, ' ', &program_mem);
+  str long_form = str("Jonathan,24,'86',244,buddy");
+  strlist appending = split_string(long_form, ',', &program_mem);
+
+  printf("\n");
+  for EachNode(strlist_node*, appending.head) {
+      printf("[%.*s] ", iter->item.len, iter->item.data);
+  }
 
   mlist_free_all(&program_mem);
 }
